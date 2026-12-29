@@ -2,30 +2,43 @@
 
 from __future__ import annotations
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import CONNECTION_NETWORK_MAC, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import KettleRuntimeData
-from .const import DOMAIN
-from .coordinator import KettleUpdateCoordinator
+from .const import CONFIRMED_MODEL, DOMAIN
+from .coordinator import KettleCoordinator
 
 
-class KettleBaseEntity(CoordinatorEntity[KettleUpdateCoordinator]):
-    """Base entity binding all platforms to a single HA device card."""
+class KettleBaseEntity(CoordinatorEntity[KettleCoordinator]):
+    """Common base entity wired to KettleCoordinator."""
 
     _attr_has_entity_name = True
 
     def __init__(self, runtime: KettleRuntimeData, key: str) -> None:
         super().__init__(runtime.coordinator)
         self._runtime = runtime
-        self._attr_unique_id = f"{runtime.entry.entry_id}_{key}"
+        entry_uid = runtime.entry.unique_id or runtime.entry.entry_id
+        self._attr_unique_id = f"{entry_uid}_{key}"
 
-        identity = runtime.device.identity
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, runtime.entry.entry_id)},
-            name=runtime.entry.title,
-            manufacturer="Xiaomi",
-            model=identity.model or "xiaomi.kettle.v20",
+    @property
+    def device_info(self) -> DeviceInfo:
+        """Return device registry metadata matching reference design."""
+        identity = self._runtime.device.identity
+        entry_uid = self._runtime.entry.unique_id or self._runtime.entry.entry_id
+        connections = (
+            {(CONNECTION_NETWORK_MAC, identity.mac)} if identity.mac else set()
+        )
+        raw_model = identity.model or CONFIRMED_MODEL
+        hw_platform = f"Xiaomi • {identity.hardware}" if identity.hardware else "Xiaomi"
+
+        return DeviceInfo(
+            identifiers={(DOMAIN, entry_uid)},
+            connections=connections,
+            name=self._runtime.entry.title,
+            manufacturer="TN9",
+            model=f"Smart Kettle 2 Pro ({raw_model}) • Local",
             sw_version=identity.firmware or None,
-            hw_version=identity.hardware or None,
+            hw_version=hw_platform,
+            configuration_url="https://github.com",
         )
