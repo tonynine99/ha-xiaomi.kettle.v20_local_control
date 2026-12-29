@@ -1,0 +1,236 @@
+boil:
+  name: Boil water
+  description: Boil water to 99 °C without automatic keep-warm. Requires >= 0.5 L water.
+  fields:
+    device_id:
+      name: Device ID
+      description: Optional target kettle device ID when multiple kettles are configured.
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    confirm_water_present:
+      name: Confirm water present
+      description: Safety confirmation that the kettle contains at least 0.5 L of water.
+      default: true
+      selector:
+        boolean:
+
+heat:
+  name: Heat water
+  description: Heat water to a target temperature (40–99 °C) without keep-warm.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    target_temperature:
+      name: Target temperature
+      description: Desired water temperature in Celsius (40–99 °C).
+      required: true
+      example: 85
+      selector:
+        number:
+          min: 40
+          max: 99
+          unit_of_measurement: "°C"
+    confirm_water_present:
+      name: Confirm water present
+      default: true
+      selector:
+        boolean:
+
+keep_warm:
+  name: Heat and keep warm
+  description: Heat water to target temperature and maintain keep-warm temperature.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    target_temperature:
+      name: Target temperature
+      required: true
+      example: 70
+      selector:
+        number:
+          min: 40
+          max: 99
+          unit_of_measurement: "°C"
+    keep_warm_temperature:
+      name: Keep-warm temperature
+      default: 55
+      selector:
+        number:
+          min: 40
+          max: 90
+          unit_of_measurement: "°C"
+    keep_warm_duration:
+      name: Keep-warm duration
+      description: Duration in minutes (60–1440).
+      default: 720
+      selector:
+        number:
+          min: 60
+          max: 1440
+          unit_of_measurement: "min"
+    confirm_water_present:
+      name: Confirm water present
+      default: true
+      selector:
+        boolean:
+
+boil_with_keep_warm:
+  name: Boil and keep warm
+  description: Boil water to 99 °C and then maintain keep-warm temperature.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    keep_warm_temperature:
+      name: Keep-warm temperature
+      default: 55
+      selector:
+        number:
+          min: 40
+          max: 90
+          unit_of_measurement: "°C"
+    keep_warm_duration:
+      name: Keep-warm duration
+      default: 720
+      selector:
+        number:
+          min: 60
+          max: 1440
+          unit_of_measurement: "min"
+    confirm_water_present:
+      name: Confirm water present
+      default: true
+      selector:
+        boolean:
+
+stop:
+  name: Stop heating
+  description: Stop active heating, boiling, or keep-warm using confirmed stop-work action.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+set_preset:
+  name: Set knob preset
+  description: Configure one of the 6 physical knob temperature presets (SIID 4).
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    slot:
+      name: Knob slot
+      description: Physical preset slot number (1–6).
+      required: true
+      example: 5
+      selector:
+        number:
+          min: 1
+          max: 6
+    target_temperature:
+      name: Target temperature
+      required: true
+      example: 80
+      selector:
+        number:
+          min: 40
+          max: 99
+          unit_of_measurement: "°C"
+    name:
+      name: Preset label
+      description: Optional Unicode label for the preset.
+      example: "Green Tea"
+      selector:
+        text:
+    auto_keep_warm:
+      name: Auto keep-warm
+      selector:
+        boolean:
+    keep_warm_temperature:
+      name: Keep-warm temperature
+      selector:
+        number:
+          min: 40
+          max: 90
+          unit_of_measurement: "°C"
+    keep_warm_duration:
+      name: Keep-warm duration
+      selector:
+        number:
+          min: 60
+          max: 1440
+          unit_of_measurement: "min"
+
+refresh:
+  name: Refresh device state
+  description: Force full refresh of telemetry, configuration, and presets.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+
+run_diagnostics:
+  name: Run diagnostics
+  description: Execute protocol and MIoT property discovery diagnostics.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    level:
+      name: Diagnostic level
+      default: read_only
+      selector:
+        select:
+          options:
+            - read_only
+            - protocol
+            - property
+            - write_test
+            - active_test
+    mask_ip:
+      name: Mask IP address
+      default: true
+      selector:
+        boolean:
+
+export_diagnostics:
+  name: Export diagnostics JSON
+  description: Run diagnostics and export a sanitized JSON report to HA .storage.
+  fields:
+    device_id:
+      name: Device ID
+      selector:
+        device:
+          integration: xiaomi_kettle_v20
+    level:
+      name: Diagnostic level
+      default: read_only
+      selector:
+        select:
+          options:
+            - read_only
+            - protocol
+            - property
+            - write_test
+    mask_ip:
+      name: Mask IP address
+      default: true
+      selector:
+        boolean:
+
