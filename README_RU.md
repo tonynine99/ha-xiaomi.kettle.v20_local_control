@@ -44,23 +44,57 @@ data:
   name: "Зелёный чай"
 ```
 
-## Пример карточки для дашборда Home Assistant (YAML)
+## Компактная карточка для дашборда Home Assistant (YAML)
 ```yaml
-type: entities
-title: Xiaomi Smart Kettle 2 Pro
-entities:
-  - entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
-  - entity: sensor.xiaomi_smart_kettle_2_pro_status
-  - entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
-  - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
-  - entity: number.xiaomi_smart_kettle_2_pro_target_temperature
-  - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
-  - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling
-  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_start_heating
-  - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
+        name: Вода
+        color: orange
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_status
+        name: Статус
+        color: blue
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
+        name: База
+        color: green
+
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_start_boiling
+        name: Вскипятить
+        icon: mdi:kettle-steam
+        tap_action:
+          action: toggle
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
+        name: Кипятить + тепло
+        icon: mdi:kettle-steam-outline
+        tap_action:
+          action: toggle
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+        name: Стоп
+        icon: mdi:kettle-off
+        tap_action:
+          action: toggle
+
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
+        name: Напиток (пресет)
+      - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
+        name: Нагреть до пресета и держать
+      - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
+        name: Температура удержания
+      - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
+        name: Автоподогрев после кипячения
 ```
 
 ## Установка через HACS (пользовательский репозиторий)
