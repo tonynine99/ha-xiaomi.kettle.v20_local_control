@@ -29,13 +29,11 @@ from .const import (
 from .entity import KettleBaseEntity
 from .models import CommandRequest
 
-
 @dataclass(frozen=True, kw_only=True)
 class KettleButtonDescription(ButtonEntityDescription):
     """Describes a Xiaomi Kettle action or diagnostic button."""
 
     press_fn: Callable[[KettleRuntimeData], Awaitable[None]]
-
 
 async def _run_heating_mode(rt: KettleRuntimeData, mode: OperatingMode) -> None:
     """Execute a heating mode using current target/keep-warm parameters."""
@@ -64,7 +62,6 @@ async def _run_heating_mode(rt: KettleRuntimeData, mode: OperatingMode) -> None:
     if not res.success:
         raise HomeAssistantError(res.error or f"Failed to start {mode.value}")
 
-
 async def _run_stop(rt: KettleRuntimeData) -> None:
     """Execute confirmed stop-work action."""
     res = await rt.commands.execute_stop(source="button.stop")
@@ -72,6 +69,12 @@ async def _run_stop(rt: KettleRuntimeData) -> None:
     if not res.success:
         raise HomeAssistantError(res.error or "Failed to stop kettle")
 
+async def _run_diagnostics_only(rt: KettleRuntimeData) -> None:
+    """Execute read-only diagnostics and refresh coordinator state."""
+    await rt.diagnostics.run_diagnostics(
+        level=DiagnosticLevel.READ_ONLY, mask_ip_address=True
+    )
+    await rt.coordinator.async_request_refresh()
 
 async def _run_export_diagnostics(rt: KettleRuntimeData) -> None:
     """Run read-only diagnostics and write sanitized JSON report to HA storage."""
@@ -88,30 +91,36 @@ async def _run_export_diagnostics(rt: KettleRuntimeData) -> None:
         path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
 
     await rt.coordinator.hass.async_add_executor_job(_write_json, out_file, report)
+
 BUTTONS: tuple[KettleButtonDescription, ...] = (
     KettleButtonDescription(
         key="start_boil",
         translation_key="start_boil",
+        icon="mdi:kettle-steam",
         press_fn=lambda rt: _run_heating_mode(rt, OperatingMode.BOIL),
     ),
     KettleButtonDescription(
         key="start_heat",
         translation_key="start_heat",
+        icon="mdi:kettle",
         press_fn=lambda rt: _run_heating_mode(rt, OperatingMode.WARM),
     ),
     KettleButtonDescription(
         key="start_heat_keep_warm",
         translation_key="start_heat_keep_warm",
+        icon="mdi:kettle-outline",
         press_fn=lambda rt: _run_heating_mode(rt, OperatingMode.WARM_WITH_KEEP),
     ),
     KettleButtonDescription(
         key="start_boil_keep_warm",
         translation_key="start_boil_keep_warm",
+        icon="mdi:kettle-steam-outline",
         press_fn=lambda rt: _run_heating_mode(rt, OperatingMode.BOIL_WITH_KEEP),
     ),
     KettleButtonDescription(
         key="stop",
         translation_key="stop",
+        icon="mdi:kettle-off",
         press_fn=_run_stop,
     ),
     KettleButtonDescription(
@@ -124,25 +133,18 @@ BUTTONS: tuple[KettleButtonDescription, ...] = (
     KettleButtonDescription(
         key="run_diagnostics",
         translation_key="run_diagnostics",
+        icon="mdi:stethoscope",
         entity_category=EntityCategory.DIAGNOSTIC,
-        press_fn=lambda rt: _run_diagnostics_only(rt),
+        press_fn=_run_diagnostics_only,
     ),
     KettleButtonDescription(
         key="export_diagnostics",
         translation_key="export_diagnostics",
+        icon="mdi:file-export-outline",
         entity_category=EntityCategory.DIAGNOSTIC,
         press_fn=_run_export_diagnostics,
     ),
 )
-
-
-async def _run_diagnostics_only(rt: KettleRuntimeData) -> None:
-    """Execute read-only diagnostics and refresh coordinator state."""
-    await rt.diagnostics.run_diagnostics(
-        level=DiagnosticLevel.READ_ONLY, mask_ip_address=True
-    )
-    await rt.coordinator.async_request_refresh()
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -152,7 +154,6 @@ async def async_setup_entry(
     """Set up Xiaomi Kettle button entities."""
     runtime: KettleRuntimeData = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(KettleButtonEntity(runtime, desc) for desc in BUTTONS)
-
 
 class KettleButtonEntity(KettleBaseEntity, ButtonEntity):
     """Representation of a Xiaomi Kettle action button."""
@@ -168,5 +169,3 @@ class KettleButtonEntity(KettleBaseEntity, ButtonEntity):
     async def async_press(self) -> None:
         """Handle button press."""
         await self.entity_description.press_fn(self._runtime)
-
-
