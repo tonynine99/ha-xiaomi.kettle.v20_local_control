@@ -8,8 +8,6 @@ from typing import Any
 from .const import (
     DEFAULT_KEEP_WARM_TEMP,
     DEFAULT_KEEP_WARM_TIME,
-    KEEP_WARM_TEMP_MAX,
-    KEEP_WARM_TEMP_MIN,
     KEEP_WARM_TIME_MAX,
     KEEP_WARM_TIME_MIN,
     KNOB_PIIDS,
@@ -23,10 +21,8 @@ from .models import KnobPreset
 
 _LOGGER = logging.getLogger(__name__)
 
-
 class PresetValidationError(ValueError):
     """Raised when knob preset parameters or slot index are invalid."""
-
 
 def validate_slot(slot: int) -> int:
     """Ensure knob preset slot is within 1..6."""
@@ -36,9 +32,8 @@ def validate_slot(slot: int) -> int:
         )
     return slot
 
-
 def serialize_knob_preset(preset: KnobPreset) -> str:
-    """Serialize a KnobPreset back to device string while preserving extra fields."""
+    """Serialize KnobPreset to confirmed 4-field format: 'name,auto_keep,temp,time'."""
     if preset.target_temp is None:
         if preset.raw_value:
             return preset.raw_value
@@ -48,17 +43,6 @@ def serialize_knob_preset(preset: KnobPreset) -> str:
         raise PresetValidationError(
             f"Preset target temperature {preset.target_temp} °C out of range "
             f"({TEMP_MIN_CELSIUS}..{TEMP_MAX_CELSIUS} °C)"
-        )
-
-    keep_temp = (
-        preset.keep_warm_temp
-        if preset.keep_warm_temp is not None
-        else DEFAULT_KEEP_WARM_TEMP
-    )
-    if not (KEEP_WARM_TEMP_MIN <= keep_temp <= KEEP_WARM_TEMP_MAX):
-        raise PresetValidationError(
-            f"Preset keep-warm temp {keep_temp} °C out of range "
-            f"({KEEP_WARM_TEMP_MIN}..{KEEP_WARM_TEMP_MAX} °C)"
         )
 
     keep_time = (
@@ -75,17 +59,12 @@ def serialize_knob_preset(preset: KnobPreset) -> str:
     clean_name = preset.name.replace(",", " ").strip()
     auto_flag = 1 if preset.auto_keep_warm else 0
 
-    tokens: list[str] = []
-    if clean_name:
-        tokens.append(clean_name)
-    tokens.extend(
-        [
-            str(preset.target_temp),
-            str(auto_flag),
-            str(keep_temp),
-            str(keep_time),
-        ]
-    )
+    tokens: list[str] = [
+        clean_name,
+        str(auto_flag),
+        str(preset.target_temp),
+        str(keep_time),
+    ]
     if preset.extra_fields:
         tokens.extend(str(field) for field in preset.extra_fields)
 
@@ -190,3 +169,5 @@ class PresetManager:
         results = await self._device.miot.set_properties(writes, retries=1)
         await self._device.poll_config_state()
         return all(res.ok for res in results)
+
+
