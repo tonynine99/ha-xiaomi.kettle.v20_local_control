@@ -33,16 +33,41 @@ The Xiaomi Smart Kettle 2 Pro firmware implements two physical heating algorithm
 | **Start heating with keep-warm** | **Keep-warm temperature** (`40–90 °C`) | **Keep-warm temperature** (`40–90 °C`) | Hardware binds heating and holding to the same temperature (`Keep-warm temperature`), heats directly without boiling, and maintains it with a blue ring. |
 | **Stop heating** | — | — | Executes confirmed hardware `stop-work` action (`SIID 3 / AIID 1`) and returns to `Standby`. |
 
-## Customizing Knob Presets (Replacing Default Chinese Labels)
-Factory firmware stores default Chinese labels in slots 1–4 (`泡奶`, `蜂蜜`, `煮茶`, `咖啡`). You can rename or reconfigure any slot (`1..6`) at any time via **Developer Tools -> Actions -> `xiaomi_kettle_v20.set_preset`**:
-- `slot`: `1` to `6`
-- `target_temperature`: `40` to `99`
-- `name`: e.g., `"Green Tea"` or `"Зелёный чай"`
+## Customizing Knob Presets (Slots 1–6)
+Factory slots 1–4 (`Milk 45°C`, `Honey 60°C`, `Tea 70°C`, `Coffee 85°C`) are automatically localized in the UI. Empty slots 5–6 remain hidden from the dropdown until configured via **Developer Tools -> Actions -> `xiaomi_kettle_v20.set_preset`**:
+
+```yaml
+action: xiaomi_kettle_v20.set_preset
+data:
+  slot: 5
+  target_temperature: 80
+  name: "Green Tea"
+```
+
+## Dashboard Card Example (Lovelace YAML)
+```yaml
+type: entities
+title: Xiaomi Smart Kettle 2 Pro
+entities:
+  - entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
+  - entity: sensor.xiaomi_smart_kettle_2_pro_status
+  - entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
+  - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
+  - entity: number.xiaomi_smart_kettle_2_pro_target_temperature
+  - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
+  - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling
+  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_start_heating
+  - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+```
 
 ## Installation via HACS (Custom Repository)
 1. Open **HACS** in Home Assistant -> click the three dots (top right) -> **Custom repositories**.
-2. Paste this repository URL and select category **Integration**.
+2. Paste `https://github.com` and select category **Integration**.
 3. Click **Add**, find **Xiaomi Smart Kettle 2 Pro (Local)**, and click **Download**.
-4. Restart Home Assistant.
-5. Go to **Settings -> Devices & Services -> Add Integration** -> search for **Xiaomi Smart Kettle 2 Pro (Local)**.
-6. Enter the kettle's local **IPv4 address** and **32-character hex token**.
+4. Restart Home Assistant -> **Settings -> Devices & Services -> Add Integration** -> **Xiaomi Smart Kettle 2 Pro (Local)**.
+
+## Credits & Attribution
+- Brand and device icons created on [Flaticon](https://flaticon.com "Flaticon").
