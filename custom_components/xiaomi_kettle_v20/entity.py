@@ -7,11 +7,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import KettleRuntimeData
 from .const import CONFIRMED_MODEL, DOMAIN
-from .coordinator import KettleCoordinator
+from .coordinator import KettleDataUpdateCoordinator
 
-
-class KettleBaseEntity(CoordinatorEntity[KettleCoordinator]):
-    """Common base entity wired to KettleCoordinator."""
+class KettleBaseEntity(CoordinatorEntity[KettleDataUpdateCoordinator]):
+    """Common base entity wired to KettleDataUpdateCoordinator."""
 
     _attr_has_entity_name = True
 
@@ -25,7 +24,7 @@ class KettleBaseEntity(CoordinatorEntity[KettleCoordinator]):
     def device_info(self) -> DeviceInfo:
         """Return device registry metadata matching reference design."""
         identity = self._runtime.device.identity
-        entry_uid = self._runtime.entry.unique_id or self._runtime.entry.entry_id
+        entry_uid = self._runtime.entry.unique_id or runtime.entry.entry_id
         connections = (
             {(CONNECTION_NETWORK_MAC, identity.mac)} if identity.mac else set()
         )
