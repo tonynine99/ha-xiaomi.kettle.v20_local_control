@@ -26,6 +26,7 @@ from homeassistant.helpers.typing import StateType
 from . import KettleRuntimeData
 from .const import DOMAIN
 from .entity import KettleBaseEntity
+from .select import localize_preset_name
 
 @dataclass(frozen=True, kw_only=True)
 class KettleSensorDescription(SensorEntityDescription):
@@ -116,6 +117,7 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
     KettleSensorDescription(
         key="current_knob_preset",
         translation_key="current_knob_preset",
+        icon="mdi:knob",
         value_fn=lambda rt: _resolve_current_knob_preset(rt),
         attrs_fn=lambda rt: {
             "knob_sequence": rt.device.config.knob_sequence,
@@ -174,6 +176,7 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda rt: rt.transport.metrics.last_success_at,
     ),
+
     KettleSensorDescription(
         key="heat_mode_config",
         translation_key="heat_mode_config",
@@ -228,20 +231,24 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
 )
 
 def _resolve_current_knob_preset(rt: KettleRuntimeData) -> str | None:
-    """Match current target temperature or extended mode to a configured knob slot."""
+    """Match current target temperature or extended mode to a localized knob slot."""
+    lang = getattr(rt.coordinator.hass.config, "language", "en")
+    is_ru = lang.lower().startswith("ru")
+
     t_mode = rt.device.live.target_mode
     if 10 <= t_mode <= 15:
         slot = t_mode - 9
         preset = rt.device.config.presets.get(slot)
         if preset:
-            label = preset.name or f"Slot {slot}"
+            label = localize_preset_name(preset.name, slot, lang)
             return f"{label} ({preset.target_temp}°C)" if preset.target_temp else label
     target = rt.device.live.target_temperature
     for slot, preset in rt.device.config.presets.items():
         if preset.target_temp == target:
-            label = preset.name or f"Slot {slot}"
+            label = localize_preset_name(preset.name, slot, lang)
             return f"{label} ({target}°C)"
-    return f"Custom ({target}°C)"
+    custom_word = "Пользовательская" if is_ru else "Custom"
+    return f"{custom_word} ({target}°C)"
 
 async def async_setup_entry(
     hass: HomeAssistant,
