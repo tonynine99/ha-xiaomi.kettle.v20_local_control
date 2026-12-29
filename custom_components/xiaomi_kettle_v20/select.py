@@ -35,6 +35,25 @@ TARGET_MODE_MAP: dict[str, int] = {
 }
 REVERSE_TARGET_MODE_MAP: dict[int, str] = {v: k for k, v in TARGET_MODE_MAP.items()}
 
+FACTORY_PRESET_LABELS: dict[str, tuple[str, str]] = {
+    "泡奶": ("Milk", "Молоко"),
+    "蜂蜜": ("Honey", "Мёд"),
+    "煮茶": ("Tea", "Чай"),
+    "咖啡": ("Coffee", "Кофе"),
+}
+
+
+def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
+    """Translate known factory Chinese preset names to clean EN/RU labels."""
+    is_ru = lang.lower().startswith("ru")
+    cleaned = raw_name.strip()
+    if cleaned in FACTORY_PRESET_LABELS:
+        en_label, ru_label = FACTORY_PRESET_LABELS[cleaned]
+        return ru_label if is_ru else en_label
+    if cleaned:
+        return cleaned
+    return f"Пресет {slot}" if is_ru else f"Preset {slot}"
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -56,6 +75,7 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
     """High-level operating mode selector backed by CommandEngine."""
 
     _attr_translation_key = "operating_mode"
+    _attr_icon = "mdi:kettle-steam-outline"
     _attr_options = [mode.value for mode in OperatingMode]
 
     def __init__(self, runtime: KettleRuntimeData) -> None:
@@ -73,7 +93,11 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
             res = await self._runtime.commands.execute_stop(source="select.operating_mode")
         else:
             live = self._runtime.device.live
-            target = 99 if mode in (OperatingMode.BOIL, OperatingMode.BOIL_WITH_KEEP) else live.target_temperature
+            target = (
+                99
+                if mode in (OperatingMode.BOIL, OperatingMode.BOIL_WITH_KEEP)
+                else live.target_temperature
+            )
             if target >= 99 and mode in (OperatingMode.WARM, OperatingMode.WARM_WITH_KEEP):
                 target = live.keep_warm_temperature
             res = await self._runtime.commands.execute_heating(
@@ -88,12 +112,12 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
         await self._runtime.coordinator.async_request_refresh()
         if not res.success:
             raise HomeAssistantError(res.error or f"Failed to select mode {option}")
-
 class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
-    """Hardware target-mode selector (SIID 3 / PIID 11)."""
+    """Low-level hardware target-mode selector (disabled by default in UI)."""
 
     _attr_translation_key = "target_mode"
-    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
     _attr_options = list(TARGET_MODE_MAP.keys())
 
     def __init__(self, runtime: KettleRuntimeData) -> None:
@@ -117,40 +141,65 @@ class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
 
 
 class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
-    """Selector for the 6 physical knob presets (SIID 4 / target-mode 10..15)."""
+    """Dynamic selector for configured physical knob presets (SIID 4)."""
 
     _attr_translation_key = "active_extended_preset"
-    _attr_options = [f"slot_{i}" for i in range(1, KNOB_PRESET_COUNT + 1)]
+    _attr_icon = "mdi:knob"
 
     def __init__(self, runtime: KettleRuntimeData) -> None:
         super().__init__(runtime, "active_extended_preset")
 
+    def _lang(self) -> str:
+        return getattr(self._runtime.coordinator.hass.config, "language", "en")
+
+    def _none_label(self) -> str:
+        return "Не выбран" if self._lang().lower().startswith("ru") else "Not selected"
+
+    def _slot_label(self, slot: int) -> str | None:
+        preset = self._runtime.device.config.presets.get(slot)
+        if not preset or not preset.target_temp or preset.target_temp <= 0:
+            return None
+        name = localize_preset_name(preset.name, slot, self._lang())
+        return f"{slot}: {name} ({preset.target_temp}°C)"
+
+    @property
+    def options(self) -> list[str]:
+        """Return 'Not selected' plus only configured knob preset slots."""
+        items: list[str] = [self._none_label()]
+        for slot in range(1, KNOB_PRESET_COUNT + 1):
+            label = self._slot_label(slot)
+            if label is not None:
+                items.append(label)
+        return items
+
     @property
     def current_option(self) -> str | None:
-        """Return active knob slot if target_mode is in 10..15."""
+        """Return active knob preset label or 'Not selected' in manual mode."""
         t_mode = self._runtime.device.live.target_mode
         if 10 <= t_mode <= 15:
-            return f"slot_{t_mode - 9}"
-        return None
-
-    @property
-    def extra_state_attributes(self) -> dict[str, str]:
-        """Expose human-readable preset labels and temperatures."""
-        attrs: dict[str, str] = {}
-        for slot in range(1, KNOB_PRESET_COUNT + 1):
-            preset = self._runtime.device.config.presets.get(slot)
-            if preset and preset.raw_value:
-                label = preset.name or f"Preset {slot}"
-                temp_str = f"{preset.target_temp}°C" if preset.target_temp else "?"
-                attrs[f"slot_{slot}"] = f"{label} ({temp_str})"
-            else:
-                attrs[f"slot_{slot}"] = f"Preset {slot} (unconfigured)"
-        return attrs
+            slot = t_mode - 9
+            label = self._slot_label(slot)
+            if label is not None:
+                return label
+        return self._none_label()
 
     async def async_select_option(self, option: str) -> None:
-        """Select knob preset slot (1..6) and apply its target temperature."""
-        slot = int(option.split("_")[1])
-        target_mode_val = 9 + slot  # 10..15
+        """Select a configured knob preset or return to manual mode."""
+        if option == self._none_label():
+            results = await self._runtime.device.miot.set_properties(
+                [(SIID_FUNCTION, PIID_TARGET_MODE, int(TargetMode.HEATING))], retries=1
+            )
+            await self._runtime.coordinator.async_request_refresh()
+            if not results or not results[0].ok:
+                raise HomeAssistantError("Failed to reset knob preset selection")
+            return
+
+        try:
+            slot = int(option.split(":", 1)[0].strip())
+        except (ValueError, IndexError) as err:
+            raise HomeAssistantError(f"Invalid preset option: {option}") from err
+
+        target_mode_val = 9 + slot
         writes: list[tuple[int, int, int]] = [
             (SIID_FUNCTION, PIID_TARGET_MODE, target_mode_val)
         ]
@@ -162,4 +211,3 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         await self._runtime.coordinator.async_request_refresh()
         if not results or any(not r.ok for r in results):
             raise HomeAssistantError(f"Failed to activate knob preset {option}")
-
