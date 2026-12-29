@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
 
 from homeassistant.components.switch import (
     SwitchDeviceClass,
@@ -35,65 +34,130 @@ from .const import (
 from .entity import KettleBaseEntity
 from .models import CommandRequest
 
-
 @dataclass(frozen=True, kw_only=True)
-class KettleConfigSwitchDescription(SwitchEntityDescription):
-    """Describes a boolean configuration switch backed by a single MIoT property."""
+class KettleSwitchDescription(SwitchEntityDescription):
+    """Describes a Xiaomi Kettle switch entity."""
 
-    siid: int
-    piid: int
     is_on_fn: Callable[[KettleRuntimeData], bool]
+    turn_on_fn: Callable[[KettleRuntimeData], Awaitable[bool]]
+    turn_off_fn: Callable[[KettleRuntimeData], Awaitable[bool]]
 
+async def _power_turn_on(rt: KettleRuntimeData) -> bool:
+    """Safely start boiling (with keep-warm if enabled) via CommandEngine."""
+    mode = (
+        OperatingMode.BOIL_WITH_KEEP
+        if rt.device.live.auto_keep_warm
+        else OperatingMode.BOIL
+    )
+    res = await rt.commands.execute_heating(
+        CommandRequest(
+            mode=mode,
+            target_temp=TEMP_BOIL_CELSIUS,
+            keep_warm_temp=rt.device.live.keep_warm_temperature,
+            keep_warm_time=rt.device.live.keep_warm_time,
+            source="switch.power",
+        )
+    )
+    if not res.success:
+        raise HomeAssistantError(res.error or "Failed to start kettle")
+    return True
 
-CONFIG_SWITCHES: tuple[KettleConfigSwitchDescription, ...] = (
-    KettleConfigSwitchDescription(
+async def _power_turn_off(rt: KettleRuntimeData) -> bool:
+    """Safely stop active heating via confirmed stop-work action."""
+    res = await rt.commands.execute_stop(source="switch.power")
+    if not res.success:
+        raise HomeAssistantError(res.error or "Failed to stop kettle")
+    return True
+
+SWITCHES: tuple[KettleSwitchDescription, ...] = (
+    KettleSwitchDescription(
+        key="power",
+        translation_key="power",
+        device_class=SwitchDeviceClass.SWITCH,
+        icon="mdi:power",
+        is_on_fn=lambda rt: rt.device.live.is_active,
+        turn_on_fn=_power_turn_on,
+        turn_off_fn=_power_turn_off,
+    ),
+    KettleSwitchDescription(
         key="auto_keep_warm",
         translation_key="auto_keep_warm",
-        siid=SIID_KETTLE,
-        piid=PIID_AUTO_KEEP_WARM,
+        icon="mdi:heat-wave",
         is_on_fn=lambda rt: rt.device.live.auto_keep_warm,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_KETTLE, PIID_AUTO_KEEP_WARM, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_KETTLE, PIID_AUTO_KEEP_WARM, False
+        ),
     ),
-    KettleConfigSwitchDescription(
+    KettleSwitchDescription(
         key="no_disturb",
         translation_key="no_disturb",
+        icon="mdi:volume-off",
         entity_category=EntityCategory.CONFIG,
-        siid=SIID_NO_DISTURB,
-        piid=PIID_NO_DISTURB,
         is_on_fn=lambda rt: rt.device.config.no_disturb,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_NO_DISTURB, PIID_NO_DISTURB, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_NO_DISTURB, PIID_NO_DISTURB, False
+        ),
     ),
-    KettleConfigSwitchDescription(
+    KettleSwitchDescription(
         key="custom_knob_temp",
         translation_key="custom_knob_temp",
+        icon="mdi:knob",
         entity_category=EntityCategory.CONFIG,
-        siid=SIID_FUNCTION,
-        piid=PIID_CUSTOM_KNOB_TEMP,
         is_on_fn=lambda rt: rt.device.config.custom_knob_temp,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_CUSTOM_KNOB_TEMP, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_CUSTOM_KNOB_TEMP, False
+        ),
     ),
-    KettleConfigSwitchDescription(
+    KettleSwitchDescription(
         key="lift_remember_temp",
         translation_key="lift_remember_temp",
+        icon="mdi:kettle-alert-outline",
         entity_category=EntityCategory.CONFIG,
-        siid=SIID_FUNCTION,
-        piid=PIID_LIFT_REMEMBER_TEMP,
         is_on_fn=lambda rt: rt.device.config.lift_remember_temp,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_LIFT_REMEMBER_TEMP, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_LIFT_REMEMBER_TEMP, False
+        ),
     ),
-    KettleConfigSwitchDescription(
+    KettleSwitchDescription(
         key="boiling_reminder",
         translation_key="boiling_reminder",
+        icon="mdi:bell-ring-outline",
         entity_category=EntityCategory.CONFIG,
-        siid=SIID_FUNCTION,
-        piid=PIID_BOILING_REMINDER,
         is_on_fn=lambda rt: rt.device.config.boiling_reminder,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_BOILING_REMINDER, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_BOILING_REMINDER, False
+        ),
     ),
-    KettleConfigSwitchDescription(
+    KettleSwitchDescription(
         key="keep_warm_reminder",
         translation_key="keep_warm_reminder",
+        icon="mdi:bell-outline",
         entity_category=EntityCategory.CONFIG,
-        siid=SIID_FUNCTION,
-        piid=PIID_KEEP_WARM_REMINDER,
         is_on_fn=lambda rt: rt.device.config.keep_warm_reminder,
+        turn_on_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_KEEP_WARM_REMINDER, True
+        ),
+        turn_off_fn=lambda rt: rt.device.set_boolean_setting(
+            SIID_FUNCTION, PIID_KEEP_WARM_REMINDER, False
+        ),
     ),
 )
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -101,86 +165,34 @@ async def async_setup_entry(
 ) -> None:
     """Set up Xiaomi Kettle switch entities."""
     runtime: KettleRuntimeData = hass.data[DOMAIN][entry.entry_id]
-    entities: list[SwitchEntity] = [KettlePowerSwitch(runtime)]
-    entities.extend(KettleConfigSwitch(runtime, desc) for desc in CONFIG_SWITCHES)
-    async_add_entities(entities)
+    async_add_entities(KettleSwitchEntity(runtime, desc) for desc in SWITCHES)
 
+class KettleSwitchEntity(KettleBaseEntity, SwitchEntity):
+    """Representation of a Xiaomi Kettle switch."""
 
-class KettlePowerSwitch(KettleBaseEntity, SwitchEntity):
-    """Primary kettle power switch backed by safe CommandEngine boil/stop."""
-
-    _attr_translation_key = "power"
-    _attr_device_class = SwitchDeviceClass.SWITCH
-
-    def __init__(self, runtime: KettleRuntimeData) -> None:
-        super().__init__(runtime, "power")
-
-    @property
-    def is_on(self) -> bool:
-        """Return True if kettle is actively heating, boiling, or keeping warm."""
-        return self._runtime.device.live.is_active
-
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Start safe boil cycle (with keep-warm if currently enabled)."""
-        live = self._runtime.device.live
-        mode = (
-            OperatingMode.BOIL_WITH_KEEP
-            if live.auto_keep_warm
-            else OperatingMode.BOIL
-        )
-        res = await self._runtime.commands.execute_heating(
-            CommandRequest(
-                mode=mode,
-                target_temp=TEMP_BOIL_CELSIUS,
-                keep_warm_temp=live.keep_warm_temperature,
-                keep_warm_time=live.keep_warm_time,
-                source="switch.power",
-            )
-        )
-        await self._runtime.coordinator.async_request_refresh()
-        if not res.success:
-            raise HomeAssistantError(res.error or "Failed to start kettle")
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Stop active heating/keep-warm via confirmed SIID 3 / AIID 1 action."""
-        res = await self._runtime.commands.execute_stop(source="switch.power")
-        await self._runtime.coordinator.async_request_refresh()
-        if not res.success:
-            raise HomeAssistantError(res.error or "Failed to stop kettle")
-
-
-class KettleConfigSwitch(KettleBaseEntity, SwitchEntity):
-    """Boolean configuration switch for device settings."""
-
-    entity_description: KettleConfigSwitchDescription
+    entity_description: KettleSwitchDescription
 
     def __init__(
-        self, runtime: KettleRuntimeData, description: KettleConfigSwitchDescription
+        self, runtime: KettleRuntimeData, description: KettleSwitchDescription
     ) -> None:
         super().__init__(runtime, description.key)
         self.entity_description = description
 
     @property
     def is_on(self) -> bool:
-        """Return current boolean state."""
+        """Return True if switch is on."""
         return self.entity_description.is_on_fn(self._runtime)
 
-    async def async_turn_on(self, **kwargs: Any) -> None:
-        """Enable boolean setting."""
-        await self._async_set_value(True)
-
-    async def async_turn_off(self, **kwargs: Any) -> None:
-        """Disable boolean setting."""
-        await self._async_set_value(False)
-
-    async def _async_set_value(self, value: bool) -> None:
-        ok = await self._runtime.device.set_boolean_setting(
-            self.entity_description.siid,
-            self.entity_description.piid,
-            value,
-        )
+    async def async_turn_on(self, **kwargs: object) -> None:
+        """Turn the switch on."""
+        ok = await self.entity_description.turn_on_fn(self._runtime)
         await self._runtime.coordinator.async_refresh_all()
         if not ok:
-            raise HomeAssistantError(
-                f"Device rejected switch '{self.entity_description.key}' update"
-            )
+            raise HomeAssistantError(f"Failed to turn on {self.entity_description.key}")
+
+    async def async_turn_off(self, **kwargs: object) -> None:
+        """Turn the switch off."""
+        ok = await self.entity_description.turn_off_fn(self._runtime)
+        await self._runtime.coordinator.async_refresh_all()
+        if not ok:
+            raise HomeAssistantError(f"Failed to turn off {self.entity_description.key}")
