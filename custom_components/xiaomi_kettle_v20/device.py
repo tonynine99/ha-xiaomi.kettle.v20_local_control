@@ -83,10 +83,8 @@ CONFIG_PROPERTIES: list[tuple[int, int]] = [
     (SIID_NO_DISTURB, PIID_NO_DISTURB),
 ]
 
-
 class UnsupportedModelError(Exception):
     """Raised when connected device is not a compatible Xiaomi Kettle V20."""
-
 
 def _as_int(res: MiotPropertyResult | None, default: int) -> int:
     if res is None or not res.ok or res.value is None:
@@ -96,7 +94,6 @@ def _as_int(res: MiotPropertyResult | None, default: int) -> int:
     except (TypeError, ValueError):
         return default
 
-
 def _as_opt_int(res: MiotPropertyResult | None) -> int | None:
     if res is None or not res.ok or res.value is None:
         return None
@@ -104,7 +101,6 @@ def _as_opt_int(res: MiotPropertyResult | None) -> int | None:
         return int(res.value)
     except (TypeError, ValueError):
         return None
-
 
 def _as_bool(res: MiotPropertyResult | None, default: bool) -> bool:
     if res is None or not res.ok or res.value is None:
@@ -116,7 +112,6 @@ def _as_bool(res: MiotPropertyResult | None, default: bool) -> bool:
     if isinstance(res.value, str):
         return res.value.strip().lower() in ("1", "true", "yes", "on")
     return default
-
 
 def _as_str(res: MiotPropertyResult | None, default: str = "") -> str:
     if res is None or not res.ok or res.value is None:
@@ -243,64 +238,35 @@ class KettleDevice:
 
     @staticmethod
     def _parse_knob_preset_raw(slot: int, piid: int, raw: str) -> KnobPreset:
-        """Non-destructive baseline parser for knob preset strings (SIID 4)."""
-        if not raw:
-            return KnobPreset(slot=slot, piid=piid, raw_value="")
+        """Parse confirmed 4-field knob preset format: 'name,auto_keep,temp,time'."""
+        if not raw or raw == ",0,0,0":
+            return KnobPreset(slot=slot, piid=piid, raw_value=raw)
 
         parts = raw.split(",")
-        target_temp: int | None = None
-        keep_temp: int | None = None
-        keep_time: int | None = None
-        auto_keep = False
-        name = ""
-        extra: list[str] = []
-
-        numeric_tokens: list[int] = []
-        text_tokens: list[str] = []
-        for token in parts:
-            stripped = token.strip()
-            if not stripped:
-                extra.append(token)
-                continue
+        if len(parts) >= 4:
+            name = parts[0].strip()
             try:
-                numeric_tokens.append(int(stripped))
+                auto_keep = bool(int(parts[1].strip()))
+                temp = int(parts[2].strip())
+                duration = int(parts[3].strip())
+                if temp == 0 and duration == 0:
+                    return KnobPreset(slot=slot, piid=piid, raw_value=raw)
+                extra = parts[4:] if len(parts) > 4 else []
+                return KnobPreset(
+                    slot=slot,
+                    piid=piid,
+                    raw_value=raw,
+                    name=name,
+                    target_temp=temp,
+                    keep_warm_temp=temp if auto_keep else None,
+                    keep_warm_time=duration,
+                    auto_keep_warm=auto_keep,
+                    extra_fields=extra,
+                )
             except ValueError:
-                text_tokens.append(stripped)
+                pass
 
-        if text_tokens:
-            name = text_tokens[0]
-            if len(text_tokens) > 1:
-                extra.extend(text_tokens[1:])
-
-        if len(numeric_tokens) >= 1:
-            target_temp = numeric_tokens[0]
-        if len(numeric_tokens) >= 2:
-            if numeric_tokens[1] in (0, 1) and len(numeric_tokens) >= 3:
-                auto_keep = bool(numeric_tokens[1])
-                keep_temp = numeric_tokens[2]
-                if len(numeric_tokens) >= 4:
-                    keep_time = numeric_tokens[3]
-                if len(numeric_tokens) > 4:
-                    extra.extend(str(x) for x in numeric_tokens[4:])
-            else:
-                keep_temp = numeric_tokens[1]
-                auto_keep = True
-                if len(numeric_tokens) >= 3:
-                    keep_time = numeric_tokens[2]
-                if len(numeric_tokens) > 3:
-                    extra.extend(str(x) for x in numeric_tokens[3:])
-
-        return KnobPreset(
-            slot=slot,
-            piid=piid,
-            raw_value=raw,
-            name=name,
-            target_temp=target_temp,
-            keep_warm_temp=keep_temp,
-            keep_warm_time=keep_time,
-            auto_keep_warm=auto_keep,
-            extra_fields=extra,
-        )
+        return KnobPreset(slot=slot, piid=piid, raw_value=raw, name=raw)
 
     async def set_boolean_setting(self, siid: int, piid: int, value: bool) -> bool:
         """Write a single boolean configuration property and verify success."""
