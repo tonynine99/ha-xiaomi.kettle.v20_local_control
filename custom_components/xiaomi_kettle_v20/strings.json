@@ -89,6 +89,13 @@
           "keeping_warm": "Keeping warm"
         }
       },
+      "base_status": {
+        "name": "Kettle position",
+        "state": {
+          "on_base": "On base",
+          "lifted": "Lifted"
+        }
+      },
       "active_heating_mode": {
         "name": "Active operating mode",
         "state": {
