@@ -44,23 +44,57 @@ data:
   name: "Green Tea"
 ```
 
-## Dashboard Card Example (Lovelace YAML)
+## Compact Daily Dashboard Card (Lovelace YAML)
 ```yaml
-type: entities
-title: Xiaomi Smart Kettle 2 Pro
-entities:
-  - entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
-  - entity: sensor.xiaomi_smart_kettle_2_pro_status
-  - entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
-  - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
-  - entity: number.xiaomi_smart_kettle_2_pro_target_temperature
-  - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
-  - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling
-  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_start_heating
-  - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
-  - entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+type: vertical-stack
+cards:
+  - type: horizontal-stack
+    cards:
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
+        name: Water
+        color: orange
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_status
+        name: Status
+        color: blue
+      - type: tile
+        entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
+        name: Base
+        color: green
+
+  - type: horizontal-stack
+    cards:
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_start_boiling
+        name: Boil
+        icon: mdi:kettle-steam
+        tap_action:
+          action: toggle
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
+        name: Boil + Keep
+        icon: mdi:kettle-steam-outline
+        tap_action:
+          action: toggle
+      - type: button
+        entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+        name: Stop
+        icon: mdi:kettle-off
+        tap_action:
+          action: toggle
+
+  - type: entities
+    show_header_toggle: false
+    entities:
+      - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
+        name: Drink Preset
+      - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
+        name: Heat to Preset & Keep
+      - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
+        name: Keep-Warm Temperature
+      - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
+        name: Auto Keep-Warm After Boil
 ```
 
 ## Installation via HACS (Custom Repository)
