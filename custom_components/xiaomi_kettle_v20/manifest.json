@@ -9,5 +9,5 @@
   "issue_tracker": "https://github.com",
   "loggers": ["custom_components.xiaomi_kettle_v20"],
   "requirements": ["cryptography>=41.0.0"],
-  "version": "1.0.0-rc.1"
+  "version": "1.0.0"
 }
