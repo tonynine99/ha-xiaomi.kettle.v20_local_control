@@ -33,16 +33,41 @@
 | **Нагреть с подогревом** | **Температура поддержания тепла** (`40–90 °C`) | **Температура поддержания тепла** (`40–90 °C`) | Прошивка чайника привязывает целевой нагрев и удержание к одной температуре (`Температура поддержания тепла`), нагревает воду без кипячения и удерживает её с синим кольцом. |
 | **Остановить нагрев** | — | — | Выполняет аппаратную команду остановки `stop-work` (`SIID 3 / AIID 1`) и переводит чайник в `Ожидание`. |
 
-## Смена заводских китайских названий пресетов регулятора
-С завода в слотах 1–4 записаны китайские названия (`泡奶`, `蜂蜜`, `煮茶`, `咖啡`). Вы можете в любой момент переименовать или перенастроить любой из 6 слотов через **Инструменты разработчика -> Действия -> `xiaomi_kettle_v20.set_preset`**:
-- `slot`: номер слота от `1` до `6`
-- `target_temperature`: температура от `40` до `99`
-- `name`: любое название на русском или английском (например, `"Зелёный чай"`, `"Кофе"`, `"Детское питание"`)
+## Настройка пользовательских пресетов регулятора (слоты 1–6)
+Заводские слоты 1–4 (`Молоко 45°C`, `Мёд 60°C`, `Чай 70°C`, `Кофе 85°C`) автоматически отображаются на выбранном языке интерфейса. Пустые слоты 5–6 скрыты из списка, пока вы не зададите им температуру через **Инструменты разработчика -> Действия -> `xiaomi_kettle_v20.set_preset`**:
+
+```yaml
+action: xiaomi_kettle_v20.set_preset
+data:
+  slot: 5
+  target_temperature: 80
+  name: "Зелёный чай"
+```
+
+## Пример карточки для дашборда Home Assistant (YAML)
+```yaml
+type: entities
+title: Xiaomi Smart Kettle 2 Pro
+entities:
+  - entity: sensor.xiaomi_smart_kettle_2_pro_current_water_temperature
+  - entity: sensor.xiaomi_smart_kettle_2_pro_status
+  - entity: sensor.xiaomi_smart_kettle_2_pro_kettle_position
+  - entity: select.xiaomi_smart_kettle_2_pro_active_knob_preset
+  - entity: number.xiaomi_smart_kettle_2_pro_target_temperature
+  - entity: number.xiaomi_smart_kettle_2_pro_keep_warm_temperature
+  - entity: switch.xiaomi_smart_kettle_2_pro_auto_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling
+  - entity: button.xiaomi_smart_kettle_2_pro_start_boiling_with_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_start_heating
+  - entity: button.xiaomi_smart_kettle_2_pro_start_heating_with_keep_warm
+  - entity: button.xiaomi_smart_kettle_2_pro_stop_heating
+```
 
 ## Установка через HACS (пользовательский репозиторий)
 1. Откройте **HACS** в Home Assistant -> нажмите три точки в правом верхнем углу -> **Пользовательские репозитории** (Custom repositories).
-2. Вставьте ссылку на этот репозиторий GitHub и выберите категорию **Интеграция** (Integration).
+2. Вставьте `https://github.com` и выберите категорию **Интеграция** (Integration).
 3. Нажмите **Добавить**, найдите **Xiaomi Smart Kettle 2 Pro (Local)** и нажмите **Скачать**.
-4. Перезагрузите Home Assistant.
-5. Перейдите в **Настройки -> Устройства и службы -> Добавить интеграцию** -> найдите **Xiaomi Smart Kettle 2 Pro (Local)**.
-6. Введите локальный **IPv4-адрес** и **32-символьный токен** чайника.
+4. Перезагрузите Home Assistant -> **Настройки -> Устройства и службы -> Добавить интеграцию** -> **Xiaomi Smart Kettle 2 Pro (Local)**.
+
+## Благодарности и атрибуция
+- Иконки бренда и устройства созданы на платформе [Flaticon](https://flaticon.com "Flaticon").
