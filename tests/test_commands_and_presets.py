@@ -33,7 +33,6 @@ from custom_components.xiaomi_kettle_v20.presets import (
     serialize_knob_preset,
 )
 
-
 def test_boil_with_keep_batch_exact_order() -> None:
     """Verify confirmed BOIL_WITH_KEEP property write sequence."""
     batch = build_command_batch(
@@ -51,7 +50,6 @@ def test_boil_with_keep_batch_exact_order() -> None:
         (SIID_FUNCTION, PIID_TARGET_MODE, 1),
         (SIID_FUNCTION, PIID_BOIL_MODE, "99,1,65,180"),
     ]
-
 
 def test_warm_batch_exact_order() -> None:
     """Verify confirmed WARM property write sequence."""
@@ -72,13 +70,11 @@ def test_warm_batch_exact_order() -> None:
         (SIID_FUNCTION, PIID_HEAT_MODE, "75,0,55,120"),
     ]
 
-
 @pytest.mark.parametrize("bad_temp", [39, 100])
 def test_command_rejects_out_of_range_temp(bad_temp: int) -> None:
     """Ensure out-of-range target temperature raises CommandValidationError."""
     with pytest.raises(CommandValidationError):
         build_command_batch(CommandRequest(mode=OperatingMode.WARM, target_temp=bad_temp))
-
 
 @pytest.mark.parametrize("bad_duration", [59, 1441])
 def test_command_rejects_out_of_range_duration(bad_duration: int) -> None:
@@ -87,7 +83,6 @@ def test_command_rejects_out_of_range_duration(bad_duration: int) -> None:
         build_command_batch(
             CommandRequest(mode=OperatingMode.BOIL, keep_warm_time=bad_duration)
         )
-
 
 def test_safety_engine_blocks_lifted_and_faulted_kettle() -> None:
     """SafetyEngine must block heating when lifted or when hardware fault is active."""
@@ -99,9 +94,8 @@ def test_safety_engine_blocks_lifted_and_faulted_kettle() -> None:
     with pytest.raises(SafetyBlockError):
         SafetyEngine.assert_safe_to_heat(KettleLiveState(kettle_lifted=False, fault=2))
 
-
 def test_preset_serialization_preserves_unicode_and_extra_fields() -> None:
-    """Verify Unicode preset names and trailing unknown fields are preserved."""
+    """Verify Unicode preset names and trailing unknown fields in 4-field format."""
     preset = KnobPreset(
         slot=2,
         piid=3,
@@ -113,11 +107,10 @@ def test_preset_serialization_preserves_unicode_and_extra_fields() -> None:
         keep_warm_time=120,
         extra_fields=["ext1", "99"],
     )
-    assert serialize_knob_preset(preset) == "Зелёный чай,80,1,70,120,ext1,99"
+    assert serialize_knob_preset(preset) == "Зелёный чай,1,80,120,ext1,99"
 
     with pytest.raises(PresetValidationError):
         serialize_knob_preset(KnobPreset(slot=1, piid=2, raw_value="", target_temp=25))
-
 
 def test_ip_masking() -> None:
     """Verify IPv4 masking hides last two octets."""
