@@ -27,14 +27,13 @@ from . import KettleRuntimeData
 from .const import DOMAIN
 from .entity import KettleBaseEntity
 
-
 @dataclass(frozen=True, kw_only=True)
 class KettleSensorDescription(SensorEntityDescription):
     """Describes a Xiaomi Kettle sensor entity."""
 
     value_fn: Callable[[KettleRuntimeData], StateType | datetime]
     attrs_fn: Callable[[KettleRuntimeData], dict[str, Any]] | None = None
-
+    icon_fn: Callable[[KettleRuntimeData], str] | None = None
 
 SENSORS: tuple[KettleSensorDescription, ...] = (
     KettleSensorDescription(
@@ -82,6 +81,16 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
         value_fn=lambda rt: rt.device.live.status.name.lower(),
     ),
     KettleSensorDescription(
+        key="base_status",
+        translation_key="base_status",
+        device_class=SensorDeviceClass.ENUM,
+        options=["on_base", "lifted"],
+        value_fn=lambda rt: "lifted" if rt.device.live.kettle_lifted else "on_base",
+        icon_fn=lambda rt: (
+            "mdi:kettle-off-outline" if rt.device.live.kettle_lifted else "mdi:kettle"
+        ),
+    ),
+    KettleSensorDescription(
         key="active_heating_mode",
         translation_key="active_heating_mode",
         device_class=SensorDeviceClass.ENUM,
@@ -121,7 +130,7 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
         translation_key="available_presets_count",
         entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda rt: sum(
-            1 for p in rt.device.config.presets.values() if p.raw_value
+            1 for p in rt.device.config.presets.values() if p.raw_value and p.raw_value != ",0,0,0"
         ),
     ),
     KettleSensorDescription(
@@ -218,7 +227,6 @@ SENSORS: tuple[KettleSensorDescription, ...] = (
     ),
 )
 
-
 def _resolve_current_knob_preset(rt: KettleRuntimeData) -> str | None:
     """Match current target temperature or extended mode to a configured knob slot."""
     t_mode = rt.device.live.target_mode
@@ -226,13 +234,14 @@ def _resolve_current_knob_preset(rt: KettleRuntimeData) -> str | None:
         slot = t_mode - 9
         preset = rt.device.config.presets.get(slot)
         if preset:
-            return preset.name or f"Slot {slot} ({preset.target_temp}°C)"
+            label = preset.name or f"Slot {slot}"
+            return f"{label} ({preset.target_temp}°C)" if preset.target_temp else label
     target = rt.device.live.target_temperature
     for slot, preset in rt.device.config.presets.items():
         if preset.target_temp == target:
-            return preset.name or f"Slot {slot} ({target}°C)"
+            label = preset.name or f"Slot {slot}"
+            return f"{label} ({target}°C)"
     return f"Custom ({target}°C)"
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -244,7 +253,6 @@ async def async_setup_entry(
     async_add_entities(
         KettleSensorEntity(runtime, desc) for desc in SENSORS
     )
-
 
 class KettleSensorEntity(KettleBaseEntity, SensorEntity):
     """Representation of a Xiaomi Kettle sensor."""
@@ -258,6 +266,13 @@ class KettleSensorEntity(KettleBaseEntity, SensorEntity):
         self.entity_description = description
 
     @property
+    def icon(self) -> str | None:
+        """Return dynamic icon when defined."""
+        if self.entity_description.icon_fn is not None:
+            return self.entity_description.icon_fn(self._runtime)
+        return self.entity_description.icon
+
+    @property
     def native_value(self) -> StateType | datetime:
         """Return current sensor value."""
         return self.entity_description.value_fn(self._runtime)
@@ -268,4 +283,3 @@ class KettleSensorEntity(KettleBaseEntity, SensorEntity):
         if self.entity_description.attrs_fn is None:
             return None
         return self.entity_description.attrs_fn(self._runtime)
-
