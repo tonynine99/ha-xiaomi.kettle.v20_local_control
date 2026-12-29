@@ -1,0 +1,196 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Xiaomi Smart Kettle 2 Pro",
+        "description": "Enter the local IPv4 address and 32-character hexadecimal token of your kettle (xiaomi.kettle.v20). Ensure the kettle has at least 0.5 L of water before heating.",
+        "data": {
+          "host": "IP Address",
+          "token": "32-character Token",
+          "name": "Device Name"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure Kettle Connection",
+        "description": "Update the local IP address or 32-character token without losing your entities or history.",
+        "data": {
+          "host": "IP Address",
+          "token": "32-character Token"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate Kettle",
+        "description": "The device token was rejected. Enter the updated 32-character hexadecimal token.",
+        "data": {
+          "token": "32-character Token"
+        }
+      }
+    },
+    "error": {
+      "invalid_ip": "Invalid IPv4 address format.",
+      "invalid_token": "Token must be a valid 32-character hexadecimal string.",
+      "cannot_connect": "Unable to reach the kettle over local Wi-Fi (UDP 54321). Verify IP and 2.4 GHz network.",
+      "unsupported_model": "Connected device is not a compatible xiaomi.kettle.v20 model.",
+      "unknown": "Unexpected error during device verification."
+    },
+    "abort": {
+      "already_configured": "This kettle is already configured.",
+      "reconfigure_successful": "Kettle connection updated successfully.",
+      "reauth_successful": "Kettle reauthenticated successfully."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Xiaomi Smart Kettle 2 Pro Options",
+        "description": "Configure polling intervals, unattended automation safety, and protocol laboratory.",
+        "data": {
+          "scan_interval_active": "Active heating poll interval (seconds)",
+          "scan_interval_warm": "Keep-warm poll interval (seconds)",
+          "scan_interval_standby": "Standby poll interval (seconds)",
+          "allow_unattended_automation": "Allow unattended automation heating (SAFETY: ensure >= 0.5 L water is always present)",
+          "enable_dev_lab": "Enable Protocol Laboratory mode"
+        }
+      }
+    }
+  },
+  "issues": {
+    "auth_failed": {
+      "title": "Kettle authentication failed",
+      "description": "Authentication failed for {host}. Please update the 32-character token via Reconfigure."
+    },
+    "device_unavailable": {
+      "title": "Kettle unreachable on local network",
+      "description": "Cannot communicate with kettle at {host}. Check power, 2.4 GHz Wi-Fi, or update IP via Reconfigure."
+    },
+    "model_mismatch": {
+      "title": "Unsupported kettle model",
+      "description": "Expected xiaomi.kettle.v20, but connected device reported '{model}'."
+    },
+    "protocol_error": {
+      "title": "Kettle protocol communication error",
+      "description": "Repeated packet checksum or decoding failures occurred. Run diagnostics to inspect."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_temperature": { "name": "Current water temperature" },
+      "target_temperature": { "name": "Target temperature" },
+      "keep_warm_temperature": { "name": "Keep-warm temperature" },
+      "keep_warm_duration": { "name": "Keep-warm duration" },
+      "warming_duration": { "name": "Actual warming duration" },
+      "device_status": {
+        "name": "Status",
+        "state": {
+          "standby": "Standby",
+          "heating": "Heating",
+          "boiling": "Boiling",
+          "cooling": "Cooling down",
+          "keeping_warm": "Keeping warm"
+        }
+      },
+      "active_heating_mode": {
+        "name": "Active operating mode",
+        "state": {
+          "idle": "Idle",
+          "boil": "Boil",
+          "warm": "Heat",
+          "warm_with_keep": "Heat & keep warm",
+          "boil_with_keep": "Boil & keep warm"
+        }
+      },
+      "device_fault": { "name": "Fault code" },
+      "target_mode": { "name": "Hardware target mode" },
+      "current_knob_preset": { "name": "Current knob preset" },
+      "available_presets_count": { "name": "Available presets" },
+      "firmware_version": { "name": "Firmware version" },
+      "hardware_version": { "name": "Hardware platform" },
+      "device_model": { "name": "Model" },
+      "connection_latency": { "name": "Connection latency" },
+      "last_successful_update": { "name": "Last successful update" },
+      "heat_mode_config": { "name": "Heat mode raw config" },
+      "boil_mode_config": { "name": "Boil mode raw config" },
+      "extended_mode_config": { "name": "Extended mode raw config" },
+      "local_scenes_config": { "name": "Local scenes config" },
+      "last_diagnostic_result": {
+        "name": "Last diagnostic result",
+        "state": {
+          "not_run": "Not run",
+          "ok": "Passed",
+          "warnings": "Warnings detected"
+        }
+      }
+    },
+    "binary_sensor": {
+      "device_connected": { "name": "Connected" },
+      "heating": { "name": "Heating" },
+      "boiling": { "name": "Boiling" },
+      "cooling": { "name": "Cooling" },
+      "keeping_warm": { "name": "Keeping warm" },
+      "kettle_lifted": { "name": "Kettle lifted" },
+      "hardware_fault": { "name": "Hardware fault" },
+      "command_pending": { "name": "Command pending" },
+      "diagnostic_warning": { "name": "Diagnostic warning" }
+    },
+    "switch": {
+      "power": { "name": "Power" },
+      "auto_keep_warm": { "name": "Auto keep warm" },
+      "no_disturb": { "name": "No disturb" },
+      "custom_knob_temp": { "name": "Custom knob temperature" },
+      "lift_remember_temp": { "name": "Remember temperature after lifting" },
+      "boiling_reminder": { "name": "Boiling reminder" },
+      "keep_warm_reminder": { "name": "Keep-warm reminder" }
+    },
+    "number": {
+      "target_temperature": { "name": "Target temperature" },
+      "keep_warm_temperature": { "name": "Keep-warm temperature" },
+      "keep_warm_duration": { "name": "Keep-warm duration" }
+    },
+    "select": {
+      "operating_mode": {
+        "name": "Operating mode",
+        "state": {
+          "idle": "Idle (Stop)",
+          "boil": "Boil",
+          "warm": "Heat",
+          "warm_with_keep": "Heat with keep-warm",
+          "boil_with_keep": "Boil with keep-warm"
+        }
+      },
+      "target_mode": {
+        "name": "Hardware target mode",
+        "state": {
+          "heating": "Heating (0)",
+          "boiling": "Boiling (1)",
+          "extended_1": "Extended preset 1 (10)",
+          "extended_2": "Extended preset 2 (11)",
+          "extended_3": "Extended preset 3 (12)",
+          "extended_4": "Extended preset 4 (13)",
+          "extended_5": "Extended preset 5 (14)",
+          "extended_6": "Extended preset 6 (15)"
+        }
+      },
+      "active_extended_preset": {
+        "name": "Active knob preset",
+        "state": {
+          "slot_1": "Knob slot 1",
+          "slot_2": "Knob slot 2",
+          "slot_3": "Knob slot 3",
+          "slot_4": "Knob slot 4",
+          "slot_5": "Knob slot 5",
+          "slot_6": "Knob slot 6"
+        }
+      }
+    },
+    "button": {
+      "start_boil": { "name": "Start boiling" },
+      "start_heat": { "name": "Start heating" },
+      "start_heat_keep_warm": { "name": "Start heating with keep-warm" },
+      "start_boil_keep_warm": { "name": "Start boiling with keep-warm" },
+      "stop": { "name": "Stop heating" },
+      "refresh": { "name": "Refresh device" },
+      "run_diagnostics": { "name": "Run diagnostics" },
+      "export_diagnostics": { "name": "Export diagnostics" }
+    }
+  }
+}
