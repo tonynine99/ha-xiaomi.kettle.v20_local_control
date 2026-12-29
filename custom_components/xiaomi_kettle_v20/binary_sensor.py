@@ -19,13 +19,11 @@ from . import KettleRuntimeData
 from .const import DOMAIN
 from .entity import KettleBaseEntity
 
-
 @dataclass(frozen=True, kw_only=True)
 class KettleBinarySensorDescription(BinarySensorEntityDescription):
     """Describes a Xiaomi Kettle binary sensor entity."""
 
     is_on_fn: Callable[[KettleRuntimeData], bool]
-
 
 BINARY_SENSORS: tuple[KettleBinarySensorDescription, ...] = (
     KettleBinarySensorDescription(
@@ -62,7 +60,7 @@ BINARY_SENSORS: tuple[KettleBinarySensorDescription, ...] = (
     KettleBinarySensorDescription(
         key="kettle_lifted",
         translation_key="kettle_lifted",
-        device_class=BinarySensorDeviceClass.PROBLEM,
+        icon="mdi:kettle-off-outline",
         is_on_fn=lambda rt: rt.device.live.kettle_lifted,
     ),
     KettleBinarySensorDescription(
@@ -88,7 +86,6 @@ BINARY_SENSORS: tuple[KettleBinarySensorDescription, ...] = (
     ),
 )
 
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -99,7 +96,6 @@ async def async_setup_entry(
     async_add_entities(
         KettleBinarySensorEntity(runtime, desc) for desc in BINARY_SENSORS
     )
-
 
 class KettleBinarySensorEntity(KettleBaseEntity, BinarySensorEntity):
     """Representation of a Xiaomi Kettle binary sensor."""
