@@ -1,0 +1,13 @@
+{
+  "domain": "xiaomi_kettle_v20",
+  "name": "Xiaomi Smart Kettle 2 Pro (Local)",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com",
+  "loggers": ["custom_components.xiaomi_kettle_v20"],
+  "requirements": ["cryptography>=41.0.0"],
+  "version": "1.0.0"
+}
