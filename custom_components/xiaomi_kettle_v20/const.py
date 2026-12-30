@@ -7,10 +7,13 @@ from enum import IntEnum, StrEnum
 DOMAIN = "xiaomi_kettle_v20"
 MANUFACTURER = "Xiaomi"
 MODEL = "xiaomi.kettle.v20"
+CONFIRMED_MODEL = "xiaomi.kettle.v20"
 MODEL_FRIENDLY = "Xiaomi Smart Kettle 2 Pro"
 HARDWARE_SKU = "MJJYSH01-A / BHR9107EU"
+CONFIRMED_HARDWARE = "MJJYSH01-A / BHR9107EU"
 PLATFORM_MCU = "ESP32"
 BASELINE_FIRMWARE = "2.2.7_0016"
+CONFIRMED_FIRMWARE = "2.2.7_0016"
 
 MIIO_PORT = 54321
 DEFAULT_TIMEOUT = 3.0
@@ -90,7 +93,6 @@ PIID_EXT_NAME_6 = 12
 # SIID 5: Preferences & Audio/LED
 PIID_NO_DISTURB = 1
 PIID_LIGHT_ENABLED = 2
-
 class KettleStatus(IntEnum):
     """Hardware kettle status codes (SIID 2 / PIID 1)."""
 
@@ -100,7 +102,6 @@ class KettleStatus(IntEnum):
     KEEP_WARM = 3
     BOILING = 4
 
-
 class KettleFault(IntEnum):
     """Hardware fault bitmask / codes (SIID 2 / PIID 2)."""
 
@@ -109,7 +110,6 @@ class KettleFault(IntEnum):
     NTC_ERROR = 2
     RELAY_ERROR = 4
     COMMUNICATION_ERROR = 8
-
 
 class TargetMode(IntEnum):
     """Hardware target-mode enumeration (SIID 3 / PIID 4)."""
@@ -123,7 +123,6 @@ class TargetMode(IntEnum):
     EXTENDED_5 = 14
     EXTENDED_6 = 15
 
-
 class OperatingMode(StrEnum):
     """Logical high-level operating modes exposed to Home Assistant."""
 
@@ -132,7 +131,6 @@ class OperatingMode(StrEnum):
     BOIL_WITH_KEEP = "boil_with_keep"
     WARM = "warm"
     WARM_WITH_KEEP = "warm_with_keep"
-
 
 KNOB_PRESET_PIIDS: tuple[tuple[int, int, int], ...] = (
     (1, PIID_EXT_TEMP_1, PIID_EXT_NAME_1),
