@@ -113,14 +113,24 @@ class KettleNumberEntity(KettleBaseEntity, NumberEntity):
         return self.entity_description.value_fn(self._runtime)
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write integer value only without triggering mode start strings."""
+        """Write integer value and apply optimistic state immediately."""
         int_val = int(round(value))
         results = await self._runtime.device.miot.set_properties(
             [(self.entity_description.siid, self.entity_description.piid, int_val)],
             retries=1,
         )
-        await self._runtime.coordinator.async_request_refresh()
         if not results or not results[0].ok:
             raise HomeAssistantError(
                 f"Device rejected {self.entity_description.key}={int_val}"
             )
+
+        live = self._runtime.device.live
+        if self.entity_description.key == "target_temperature":
+            live.target_temperature = int_val
+        elif self.entity_description.key == "keep_warm_temperature":
+            live.keep_warm_temperature = int_val
+        elif self.entity_description.key == "keep_warm_duration":
+            live.keep_warm_time = int_val
+
+        self.async_write_ha_state()
+        await self._runtime.coordinator.async_request_refresh()
