@@ -35,15 +35,15 @@ class XiaomiKettleOptionsFlow(OptionsFlow):
                 vol.Optional(
                     CONF_SCAN_INTERVAL_ACTIVE,
                     default=opts.get(CONF_SCAN_INTERVAL_ACTIVE, DEFAULT_POLL_ACTIVE),
-                ): vol.All(vol.Coerce(int), vol.Range(min=2, max=30)),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=30)),
                 vol.Optional(
                     CONF_SCAN_INTERVAL_WARM,
                     default=opts.get(CONF_SCAN_INTERVAL_WARM, DEFAULT_POLL_WARM),
-                ): vol.All(vol.Coerce(int), vol.Range(min=3, max=60)),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
                 vol.Optional(
                     CONF_SCAN_INTERVAL_STANDBY,
                     default=opts.get(CONF_SCAN_INTERVAL_STANDBY, DEFAULT_POLL_STANDBY),
-                ): vol.All(vol.Coerce(int), vol.Range(min=5, max=300)),
+                ): vol.All(vol.Coerce(int), vol.Range(min=1, max=300)),
                 vol.Optional(
                     CONF_UNATTENDED_AUTOMATION,
                     default=opts.get(CONF_UNATTENDED_AUTOMATION, False),
