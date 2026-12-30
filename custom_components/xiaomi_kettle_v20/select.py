@@ -45,7 +45,6 @@ FACTORY_PRESET_LABELS: dict[str, tuple[str, str]] = {
     "咖啡": ("Coffee", "Кофе"),
 }
 
-
 def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     """Translate known factory Chinese preset names to clean EN/RU labels."""
     is_ru = lang.lower().startswith("ru")
@@ -56,7 +55,6 @@ def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     if cleaned:
         return cleaned
     return f"Пресет {slot}" if is_ru else f"Preset {slot}"
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -72,7 +70,6 @@ async def async_setup_entry(
             KettleExtendedPresetSelect(runtime),
         ]
     )
-
 
 class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
     """High-level operating mode selector backed by CommandEngine."""
@@ -115,6 +112,7 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
         await self._runtime.coordinator.async_request_refresh()
         if not res.success:
             raise HomeAssistantError(res.error or f"Failed to select mode {option}")
+
 class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
     """Low-level hardware target-mode selector (disabled by default in UI)."""
 
@@ -141,7 +139,6 @@ class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
         if not results or not results[0].ok:
             raise HomeAssistantError(f"Failed to set target_mode to {option}")
         self.async_write_ha_state()
-
 
 class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
     """Dynamic selector for configured physical knob presets (SIID 4)."""
