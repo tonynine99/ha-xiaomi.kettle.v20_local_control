@@ -34,7 +34,6 @@ from .const import (
 )
 from .entity import KettleBaseEntity
 
-
 @dataclass(frozen=True, kw_only=True)
 class KettleNumberDescription(NumberEntityDescription):
     """Describes a Xiaomi Kettle number entity."""
@@ -42,7 +41,6 @@ class KettleNumberDescription(NumberEntityDescription):
     siid: int
     piid: int
     value_fn: Callable[[KettleRuntimeData], float | None]
-
 
 NUMBERS: tuple[KettleNumberDescription, ...] = (
     KettleNumberDescription(
@@ -89,7 +87,6 @@ NUMBERS: tuple[KettleNumberDescription, ...] = (
     ),
 )
 
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -98,7 +95,6 @@ async def async_setup_entry(
     """Set up Xiaomi Kettle number entities."""
     runtime: KettleRuntimeData = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(KettleNumberEntity(runtime, desc) for desc in NUMBERS)
-
 
 class KettleNumberEntity(KettleBaseEntity, NumberEntity):
     """Representation of a Xiaomi Kettle numeric control."""
