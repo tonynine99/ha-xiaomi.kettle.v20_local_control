@@ -34,7 +34,7 @@ The Xiaomi Smart Kettle 2 Pro firmware implements two physical heating algorithm
 | **Stop heating** | — | — | Executes confirmed hardware `stop-work` action (`SIID 3 / AIID 1`) and returns to `Standby`. |
 
 ## Customizing Knob Presets (Slots 1–6)
-Factory slots 1–4 (`Milk 45°C`, `Honey 60°C`, `Tea 70°C`, `Coffee 85°C`) are automatically localized in the UI. Empty slots 5–6 remain hidden from the dropdown until configured via **Developer Tools -> Actions -> `xiaomi_kettle_v20.set_preset`**:
+Factory slots 1–4 (`Milk 45°C`, `Honey 60°C`, `Tea 70°C`, `Coffee 85°C`) are automatically localized in the UI and synchronize both `Target temperature` and `Keep-warm temperature` upon selection. Empty slots 5–6 remain hidden from the dropdown until configured via **Developer Tools -> Actions -> `xiaomi_kettle_v20.set_preset`**:
 
 ```yaml
 action: xiaomi_kettle_v20.set_preset
@@ -105,3 +105,6 @@ cards:
 
 ## Credits & Attribution
 - Brand and device icons created on [Flaticon](https://flaticon.com "Flaticon").
+
+## Disclaimer
+This is an independent, community-developed open-source project and is **not** affiliated with, endorsed by, or sponsored by Xiaomi Inc., Xiaomi Corporation, or any of its subsidiaries. All product names, model numbers, and trademarks are the property of their respective owners. This integration is provided "as is", without warranty of any kind; use it responsibly and at your own risk.
