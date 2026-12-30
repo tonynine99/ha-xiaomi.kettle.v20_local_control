@@ -45,6 +45,7 @@ FACTORY_PRESET_LABELS: dict[str, tuple[str, str]] = {
     "咖啡": ("Coffee", "Кофе"),
 }
 
+
 def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     """Translate known factory Chinese preset names to clean EN/RU labels."""
     is_ru = lang.lower().startswith("ru")
@@ -55,6 +56,7 @@ def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     if cleaned:
         return cleaned
     return f"Пресет {slot}" if is_ru else f"Preset {slot}"
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -70,6 +72,7 @@ async def async_setup_entry(
             KettleExtendedPresetSelect(runtime),
         ]
     )
+
 
 class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
     """High-level operating mode selector backed by CommandEngine."""
@@ -112,7 +115,6 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
         await self._runtime.coordinator.async_request_refresh()
         if not res.success:
             raise HomeAssistantError(res.error or f"Failed to select mode {option}")
-
 class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
     """Low-level hardware target-mode selector (disabled by default in UI)."""
 
@@ -140,6 +142,7 @@ class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
             raise HomeAssistantError(f"Failed to set target_mode to {option}")
         self.async_write_ha_state()
 
+
 class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
     """Dynamic selector for configured physical knob presets (SIID 4)."""
 
@@ -165,6 +168,13 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         name = localize_preset_name(preset.name, slot, self._lang())
         return f"{slot}: {name} ({preset.target_temp}°C)"
 
+    def _match_slot_by_temp(self, temp: int) -> int | None:
+        for slot in range(1, KNOB_PRESET_COUNT + 1):
+            preset = self._runtime.device.config.presets.get(slot)
+            if preset and preset.target_temp == temp and temp > 0:
+                return slot
+        return None
+
     @property
     def options(self) -> list[str]:
         """Return 'Not selected' plus only configured knob preset slots."""
@@ -177,7 +187,7 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        """Return active preset with immediate optimistic latch; reset after stop."""
+        """Return active preset with immediate UI update and resume after brief lift."""
         live = self._runtime.device.live
         now = time.monotonic()
 
@@ -200,6 +210,14 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
                         return label
             self._selected_slot = None
 
+        if live.is_active:
+            matched_slot = self._match_slot_by_temp(live.keep_warm_temperature)
+            if matched_slot is not None:
+                label = self._slot_label(matched_slot)
+                if label is not None:
+                    self._selected_slot = matched_slot
+                    return label
+
         if now >= self._optimistic_until:
             t_mode = live.target_mode
             if 10 <= t_mode <= 15:
@@ -212,7 +230,7 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         return self._none_label()
 
     async def async_select_option(self, option: str) -> None:
-        """Sync preset temperature immediately without refresh cooldown."""
+        """Write optimistic UI state before UDP packet so consecutive clicks take 0.0s."""
         live = self._runtime.device.live
 
         if option == self._none_label():
@@ -237,15 +255,15 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         if preset and preset.target_temp is not None and preset.target_temp > 0:
             writes.append((SIID_KETTLE, PIID_TARGET_TEMP, preset.target_temp))
             writes.append((SIID_KETTLE, PIID_KEEP_WARM_TEMP, preset.target_temp))
-
-        if writes:
-            results = await self._runtime.device.miot.set_properties(writes, retries=1)
-            if not results or any(not r.ok for r in results):
-                raise HomeAssistantError(f"Failed to activate knob preset {option}")
-            live.target_temperature = preset.target_temp  # type: ignore[assignment]
-            live.keep_warm_temperature = preset.target_temp  # type: ignore[assignment]
+            live.target_temperature = preset.target_temp
+            live.keep_warm_temperature = preset.target_temp
 
         self._selected_slot = slot
         self._was_active = live.is_active
         self._optimistic_until = time.monotonic() + 8.0
         self.async_write_ha_state()
+
+        if writes:
+            results = await self._runtime.device.miot.set_properties(writes, retries=1)
+            if not results or any(not r.ok for r in results):
+                raise HomeAssistantError(f"Failed to activate knob preset {option}")
