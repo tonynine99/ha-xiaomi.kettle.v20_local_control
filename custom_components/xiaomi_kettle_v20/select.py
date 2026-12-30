@@ -45,6 +45,7 @@ FACTORY_PRESET_LABELS: dict[str, tuple[str, str]] = {
     "咖啡": ("Coffee", "Кофе"),
 }
 
+
 def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     """Translate known factory Chinese preset names to clean EN/RU labels."""
     is_ru = lang.lower().startswith("ru")
@@ -55,6 +56,7 @@ def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     if cleaned:
         return cleaned
     return f"Пресет {slot}" if is_ru else f"Preset {slot}"
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -70,6 +72,7 @@ async def async_setup_entry(
             KettleExtendedPresetSelect(runtime),
         ]
     )
+
 
 class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
     """High-level operating mode selector backed by CommandEngine."""
@@ -112,7 +115,6 @@ class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
         await self._runtime.coordinator.async_request_refresh()
         if not res.success:
             raise HomeAssistantError(res.error or f"Failed to select mode {option}")
-
 class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
     """Low-level hardware target-mode selector (disabled by default in UI)."""
 
@@ -136,9 +138,9 @@ class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
         results = await self._runtime.device.miot.set_properties(
             [(SIID_FUNCTION, PIID_TARGET_MODE, mode_val)], retries=1
         )
-        await self._runtime.coordinator.async_request_refresh()
         if not results or not results[0].ok:
             raise HomeAssistantError(f"Failed to set target_mode to {option}")
+        self.async_write_ha_state()
 
 
 class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
@@ -213,7 +215,7 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         return self._none_label()
 
     async def async_select_option(self, option: str) -> None:
-        """Sync preset temperature immediately with optimistic UI state."""
+        """Sync preset temperature immediately without refresh cooldown."""
         live = self._runtime.device.live
 
         if option == self._none_label():
@@ -226,7 +228,6 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
             )
             if not results or not results[0].ok:
                 raise HomeAssistantError("Failed to reset knob preset selection")
-            await self._runtime.coordinator.async_request_refresh()
             return
 
         try:
@@ -251,4 +252,3 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
         self._was_active = live.is_active
         self._optimistic_until = time.monotonic() + 8.0
         self.async_write_ha_state()
-        await self._runtime.coordinator.async_request_refresh()
