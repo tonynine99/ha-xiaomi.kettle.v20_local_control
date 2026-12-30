@@ -34,6 +34,7 @@ from .const import (
 )
 from .entity import KettleBaseEntity
 
+
 @dataclass(frozen=True, kw_only=True)
 class KettleNumberDescription(NumberEntityDescription):
     """Describes a Xiaomi Kettle number entity."""
@@ -41,6 +42,7 @@ class KettleNumberDescription(NumberEntityDescription):
     siid: int
     piid: int
     value_fn: Callable[[KettleRuntimeData], float | None]
+
 
 NUMBERS: tuple[KettleNumberDescription, ...] = (
     KettleNumberDescription(
@@ -87,6 +89,7 @@ NUMBERS: tuple[KettleNumberDescription, ...] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -95,6 +98,7 @@ async def async_setup_entry(
     """Set up Xiaomi Kettle number entities."""
     runtime: KettleRuntimeData = hass.data[DOMAIN][entry.entry_id]
     async_add_entities(KettleNumberEntity(runtime, desc) for desc in NUMBERS)
+
 
 class KettleNumberEntity(KettleBaseEntity, NumberEntity):
     """Representation of a Xiaomi Kettle numeric control."""
@@ -113,7 +117,7 @@ class KettleNumberEntity(KettleBaseEntity, NumberEntity):
         return self.entity_description.value_fn(self._runtime)
 
     async def async_set_native_value(self, value: float) -> None:
-        """Write integer value and apply optimistic state immediately."""
+        """Write integer value and apply optimistic state without refresh cooldown."""
         int_val = int(round(value))
         results = await self._runtime.device.miot.set_properties(
             [(self.entity_description.siid, self.entity_description.piid, int_val)],
@@ -133,4 +137,3 @@ class KettleNumberEntity(KettleBaseEntity, NumberEntity):
             live.keep_warm_time = int_val
 
         self.async_write_ha_state()
-        await self._runtime.coordinator.async_request_refresh()
