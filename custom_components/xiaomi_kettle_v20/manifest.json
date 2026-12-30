@@ -4,10 +4,10 @@
   "codeowners": ["@tonynine99"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com",
+  "documentation": "https://github.com/tonynine99/ha-xiaomi.kettle.v20_local_control",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com",
   "loggers": ["custom_components.xiaomi_kettle_v20"],
   "requirements": ["cryptography>=41.0.0"],
-  "version": "1.0.2"
+  "version": "1.0.3"
 }
