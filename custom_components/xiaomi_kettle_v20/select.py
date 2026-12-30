@@ -39,12 +39,11 @@ TARGET_MODE_MAP: dict[str, int] = {
 REVERSE_TARGET_MODE_MAP: dict[int, str] = {v: k for k, v in TARGET_MODE_MAP.items()}
 
 FACTORY_PRESET_LABELS: dict[str, tuple[str, str]] = {
-    "泡奶": ("Milk", "Молоко"),
-    "蜂蜜": ("Honey", "Мёд"),
-    "煮茶": ("Tea", "Чай"),
-    "咖啡": ("Coffee", "Кофе"),
+    "泡奶": ("🍼 Milk", "🍼 Молоко"),
+    "蜂蜜": ("🍯 Honey", "🍯 Мёд"),
+    "煮茶": ("🍵 Tea", "🍵 Чай"),
+    "咖啡": ("☕ Coffee", "☕ Кофе"),
 }
-
 
 def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     """Translate known factory Chinese preset names to clean EN/RU labels."""
@@ -56,7 +55,6 @@ def localize_preset_name(raw_name: str, slot: int, lang: str) -> str:
     if cleaned:
         return cleaned
     return f"Пресет {slot}" if is_ru else f"Preset {slot}"
-
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -72,7 +70,6 @@ async def async_setup_entry(
             KettleExtendedPresetSelect(runtime),
         ]
     )
-
 
 class KettleOperatingModeSelect(KettleBaseEntity, SelectEntity):
     """High-level operating mode selector backed by CommandEngine."""
@@ -142,7 +139,6 @@ class KettleTargetModeSelect(KettleBaseEntity, SelectEntity):
             raise HomeAssistantError(f"Failed to set target_mode to {option}")
         self.async_write_ha_state()
 
-
 class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
     """Dynamic selector for configured physical knob presets (SIID 4)."""
 
@@ -187,7 +183,7 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
 
     @property
     def current_option(self) -> str | None:
-        """Return active preset with immediate UI update and resume after brief lift."""
+        """Return active preset with immediate UI update and safe resume on base return."""
         live = self._runtime.device.live
         now = time.monotonic()
 
@@ -210,7 +206,11 @@ class KettleExtendedPresetSelect(KettleBaseEntity, SelectEntity):
                         return label
             self._selected_slot = None
 
-        if live.is_active:
+        if (
+            live.is_active
+            and live.target_temperature < 99
+            and live.auto_keep_warm
+        ):
             matched_slot = self._match_slot_by_temp(live.keep_warm_temperature)
             if matched_slot is not None:
                 label = self._slot_label(matched_slot)
